@@ -5,7 +5,7 @@ from flask import Flask, render_template, request, send_file, jsonify
 from PyPDF2 import PdfMerger
 
 app = Flask(__name__)
-app.config['MAX_CONTENT_LENGTH'] = 350 * 1024 * 1024  # Limite de 350 MB
+app.config['MAX_CONTENT_LENGTH'] = 350 * 1024 * 1024 
 
 progress = {"current": 0, "total": 0}
 
@@ -24,7 +24,6 @@ def upload():
     if uploaded_zip.filename == "":
         return "Arquivo inválido", 400
 
-    # Limpa temporários anteriores
     temp_dir = "temp_upload"
     extract_dir = os.path.join(temp_dir, "extraido")
     output_dir = os.path.join(temp_dir, "PDFs_Finalizados")
@@ -35,7 +34,7 @@ def upload():
     os.makedirs(extract_dir, exist_ok=True)
     os.makedirs(output_dir, exist_ok=True)
 
-    # Salva e extrai o zip
+
     zip_path = os.path.join(temp_dir, "entrada.zip")
     uploaded_zip.save(zip_path)
 
@@ -45,24 +44,22 @@ def upload():
     except zipfile.BadZipFile:
         return "Arquivo ZIP inválido ou corrompido", 400
 
-    # Detecta a raiz real (alguns ZIPs têm uma única pasta dentro)
+
     entries = [e for e in os.listdir(extract_dir) if not e.startswith("__MACOSX")]
     if len(entries) == 1 and os.path.isdir(os.path.join(extract_dir, entries[0])):
         base_dir = os.path.join(extract_dir, entries[0])
     else:
         base_dir = extract_dir
 
-    # Lista apenas subpastas imediatas da raiz
     subpastas = [
         f for f in os.listdir(base_dir)
         if os.path.isdir(os.path.join(base_dir, f))
     ]
 
-    # Inicializa progresso
+  
     progress["total"] = len(subpastas)
     progress["current"] = 0
 
-    # Processa cada subpasta gerando UM PDF por unidade
     for idx, folder_name in enumerate(sorted(subpastas), start=1):
         folder_path = os.path.join(base_dir, folder_name)
 
@@ -85,13 +82,13 @@ def upload():
             finally:
                 merger.close()
 
-        # Atualiza progresso de 1 em 1 unidade
+        
         progress["current"] = idx
 
-    # Finaliza progresso
+
     progress["current"] = progress["total"]
 
-    # Compacta a pasta inteira com os PDFs separados
+    
     try:
         final_zip = shutil.make_archive("PDFs_Finalizados", 'zip', temp_dir, "PDFs_Finalizados")
     except Exception as e:
